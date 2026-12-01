@@ -81,7 +81,7 @@ pub fn name_match(a: &str, b: &str) -> bool {
 }
 
 unsafe extern "system" fn enum_cb(h: HWND, lp: LPARAM) -> BOOL {
-    let v = &mut *(lp.0 as *mut Vec<(isize, String)>);
+    let v = &mut *(lp.0 as *mut Vec<(isize, String, String)>);
     if !IsWindowVisible(h).as_bool() || GetWindowTextLengthW(h) == 0 {
         return TRUE;
     }
@@ -102,7 +102,7 @@ unsafe extern "system" fn enum_cb(h: HWND, lp: LPARAM) -> BOOL {
                 .file_stem()
                 .map(|s| s.to_string_lossy().to_string())
                 .unwrap_or_default();
-            v.push((h.0 as isize, stem));
+            v.push((h.0 as isize, stem, path.clone()));
         }
         let _ = CloseHandle(p);
     }
@@ -110,8 +110,8 @@ unsafe extern "system" fn enum_cb(h: HWND, lp: LPARAM) -> BOOL {
 }
 
 /// (hwnd, nome do exe sem extensão) das janelas "de aplicação" visíveis.
-pub fn windows_list() -> Vec<(isize, String)> {
-    let mut v: Vec<(isize, String)> = Vec::new();
+pub fn windows_list() -> Vec<(isize, String, String)> {
+    let mut v: Vec<(isize, String, String)> = Vec::new();
     unsafe {
         let _ = EnumWindows(Some(enum_cb), LPARAM(&mut v as *mut _ as isize));
     }
@@ -119,7 +119,7 @@ pub fn windows_list() -> Vec<(isize, String)> {
 }
 
 pub fn focus_by_name(name: &str) -> bool {
-    for (h, stem) in windows_list() {
+    for (h, stem, _) in windows_list() {
         if name_match(name, &stem) {
             unsafe {
                 let hwnd = HWND(h as *mut c_void);
@@ -215,10 +215,25 @@ pub fn taskbar_autohide(on: bool) {
             SHAppBarMessage(ABM_SETSTATE, &mut d);
         }
     }
+    // esconder a taskbar do Windows de vez (também nos monitores secundários)
+    taskbar_visible(!on);
+}
+
+/// Mostra/esconde as janelas da taskbar do Windows (Shell_TrayWnd e secundárias).
+pub fn taskbar_visible(show: bool) {
+    unsafe {
+        for cls in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
+            if let Ok(h) = FindWindowW(cls, PCWSTR::null()) {
+                let _ = ShowWindow(h, if show { SW_SHOW } else { SW_HIDE });
+            }
+        }
+    }
 }
 
 pub fn taskbar_restore() {
+    taskbar_visible(true);
     taskbar_autohide(ORIGINAL_AUTOHIDE.load(Ordering::SeqCst));
+    taskbar_visible(true);
 }
 
 /// Área de trabalho (left, top, right, bottom) em pixéis físicos.

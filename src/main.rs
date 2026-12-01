@@ -139,6 +139,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let dir = data_dir();
     std::fs::create_dir_all(&dir)?;
     std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", dir.join("webview"));
+    std::env::set_var("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "00FFFFFF");
     let cfg_path = dir.join("config.json");
 
     sys::taskbar_remember();
@@ -153,6 +154,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         .with_always_on_top(true)
         .with_resizable(false)
         .with_skip_taskbar(true)
+        .with_undecorated_shadow(false)
         .with_inner_size(LogicalSize::new(640.0, 140.0))
         .build(&event_loop)?;
 
@@ -168,6 +170,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let ipc_cfg = cfg_path.clone();
     let webview = WebViewBuilder::new()
         .with_transparent(true)
+        .with_background_color((0, 0, 0, 0))
         .with_devtools(false)
         .with_additional_browser_args(
             "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,Translate,msEdgeSignin \
@@ -197,9 +200,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             prev = cur;
             let cpu = if dt == 0 { 0 } else { (100 - (di * 100 / dt).min(100)) as u32 };
             let (bat, ac) = sys::battery();
-            let mut stems: Vec<String> = sys::windows_list().into_iter().map(|(_, s)| json_str(&s)).collect();
-            stems.sort();
-            stems.dedup();
+            let mut seen = std::collections::HashSet::new();
+            let mut stems: Vec<String> = Vec::new();
+            for (_, stem, path) in sys::windows_list() {
+                if seen.insert(stem.to_lowercase()) {
+                    stems.push(format!("{{n:{},p:{}}}", json_str(&stem), json_str(&path)));
+                }
+            }
             let _ = sp.send_event(Ev::Js(format!(
                 "window.__stats&&__stats({{cpu:{},ram:{},bat:{},ac:{},run:[{}]}})",
                 cpu,
