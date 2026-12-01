@@ -13,7 +13,7 @@ use windows::{
         Foundation::HWND,
         Graphics::Gdi::*,
         Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES,
-        UI::{Shell::*, WindowsAndMessaging::*},
+        UI::{Controls::*, Shell::*, WindowsAndMessaging::*},
     },
 };
 
@@ -44,7 +44,11 @@ fn extract(path: &str) -> Option<(u32, u32, Vec<u8>)> {
         if r == 0 || sfi.hIcon.is_invalid() {
             return None;
         }
-        let hicon = sfi.hIcon;
+        let mut hicon = sfi.hIcon;
+        if let Some(big) = big_icon(path) {
+            let _ = DestroyIcon(hicon);
+            hicon = big;
+        }
         let mut ii = ICONINFO::default();
         if GetIconInfo(hicon, &mut ii).is_err() {
             let _ = DestroyIcon(hicon);
@@ -98,4 +102,22 @@ fn extract(path: &str) -> Option<(u32, u32, Vec<u8>)> {
         let _ = DestroyIcon(hicon);
         result
     }
+}
+
+/// Ícone de 48 px da lista de imagens do sistema (mais nítido que os 32 px).
+unsafe fn big_icon(path: &str) -> Option<HICON> {
+    let wide: Vec<u16> = path.encode_utf16().chain(Some(0)).collect();
+    let mut sfi = SHFILEINFOW::default();
+    let r = SHGetFileInfoW(
+        PCWSTR(wide.as_ptr()),
+        FILE_FLAGS_AND_ATTRIBUTES(0),
+        Some(&mut sfi as *mut SHFILEINFOW),
+        size_of::<SHFILEINFOW>() as u32,
+        SHGFI_SYSICONINDEX,
+    );
+    if r == 0 {
+        return None;
+    }
+    let list: IImageList = SHGetImageList(SHIL_EXTRALARGE as i32).ok()?;
+    list.GetIcon(sfi.iIcon, ILD_TRANSPARENT.0 as u32).ok()
 }

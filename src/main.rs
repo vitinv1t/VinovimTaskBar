@@ -124,6 +124,10 @@ fn handle(body: &str, proxy: &EventLoopProxy<Ev>, cfg_path: &PathBuf) {
             thread::spawn(move || sys::volume(&c, n));
         }
         "start" => sys::press_start(),
+        "autostart" => {
+            let on = rest == "1";
+            thread::spawn(move || sys::autostart(on));
+        }
         "taskbar" => sys::taskbar_autohide(rest == "1"),
         "quit" => {
             let _ = proxy.send_event(Ev::Quit);
@@ -186,6 +190,12 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let hp = proxy.clone();
     sys::spawn_hotkey(move || {
         let _ = hp.send_event(Ev::Hotkey);
+    });
+
+    // Mantém a taskbar do Windows escondida (o Windows mostra-a ao abrir o Iniciar)
+    thread::spawn(|| loop {
+        thread::sleep(Duration::from_millis(400));
+        sys::taskbar_enforce();
     });
 
     // Estatísticas leves a cada 2 s (CPU/RAM/bateria/janelas abertas/ecrã inteiro)

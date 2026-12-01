@@ -16,7 +16,7 @@ Uma app para Windows 11 e Windows 10 que põe uma barra no limite do ecrã com a
 
 - **As tuas apps:** as apps afixadas na taskbar do Windows, com indicador de janelas abertas e magnificação estilo Mac.
 - **Widgets:** relógio, meteorologia, CPU e RAM, bateria, volume.
-- **Topo ou fundo:** muda o dock de lado a partir do menu (botão direito).
+- **Definições (⚙):** posição (topo/baixo), tamanho dos ícones, esconder a taskbar do Windows, iniciar com o Windows e quais widgets mostrar.
 - **Sem ficheiros de configuração:** tudo se faz no próprio dock.
 - **Fora do caminho:** o dock esconde-se quando um jogo ou vídeo ocupa o ecrã inteiro.
 

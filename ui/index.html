@@ -38,6 +38,8 @@ html,body{background:transparent!important;overflow:hidden;font:13px/1.25 "Segoe
 .w.vol{gap:6px}
 input[type=range]{-webkit-appearance:none;width:110px;height:6px;border-radius:3px;background:rgba(255,255,255,.18);outline:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff}
+#gear{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.07);font-size:17px;color:var(--mut);cursor:pointer}
+#gear:hover{background:rgba(255,255,255,.14);color:#fff}
 /* painel */
 #panel{display:none;width:480px;padding:8px}
 #panel.open{display:block}
@@ -66,6 +68,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
     <div id="apps"></div>
     <div class="sep"></div>
     <div id="ws"></div>
+    <div class="sep"></div>
+    <div id="gear" title="Definições do VinovimTaskbar">⚙</div>
   </div>
 </div>
 <script>
@@ -119,11 +123,11 @@ $('#dock').addEventListener('mousemove',e=>{mx=e.clientX;if(!raf)raf=requestAnim
 $('#dock').addEventListener('mouseleave',()=>{mx=-9999;if(!raf)raf=requestAnimationFrame(mag)});
 function mag(){
   raf=0;const top=cfg.edge==='top';
-  document.querySelectorAll('#apps .app,#start').forEach(el=>{
-    const r=el.getBoundingClientRect(),d=Math.abs(mx-(r.left+r.width/2));
-    const s=1+0.55*Math.pow(Math.max(0,1-d/110),2);
-    el.style.transform=s>1.005?`translateY(${(top?1:-1)*(s-1)*12}px) scale(${s})`:'';
-  });
+  const els=[...document.querySelectorAll('#apps .app')];if(!els.length)return;
+  const x=mx-$('#apps').getBoundingClientRect().left;
+  const sc=els.map(el=>{const d=Math.abs(x-(el.offsetLeft+el.offsetWidth/2));return 1+0.4*Math.pow(Math.max(0,1-d/95),2)});
+  const ex=els.map((el,i)=>(sc[i]-1)*el.offsetWidth),tot=ex.reduce((a,b)=>a+b,0);let acc=0;
+  els.forEach((el,i)=>{const sh=acc+ex[i]/2-tot/2;acc+=ex[i];el.style.transform=(sc[i]>1.003)?`translateX(${sh}px) translateY(${(top?1:-1)*(sc[i]-1)*9}px) scale(${sc[i]})`:(Math.abs(sh)>.3?`translateX(${sh}px)`:'')});
 }
 $('#start').onclick=()=>post('start|');
 
@@ -215,7 +219,7 @@ function render(){
   btn();
 }
 const btn=()=>{$('#go').textContent=(items[sel]&&items[sel].hint&&items[sel].t&&items[sel].hint)||'Abrir'};
-function run(i,ctrl){const it=items[i];if(!it||!it.f)return;if(ctrl&&it.t)web($('#q').value);else it.f();if(!it.keep)close();else{build($('#q').value);render()}}
+function run(i,ctrl){const it=items[i];if(!it||!it.f)return;if(ctrl&&it.t)web($('#q').value);else it.f();if(!it.keep)close();else if(menuMode){const k=sel;settings();sel=k;render()}else{build($('#q').value);render()}}
 function onInput(){
   const q=$('#q').value.trim();hits=[];sel=0;build(q);render();
   if(q.length>=2){const id=++qid;clearTimeout(onInput.t);onInput.t=setTimeout(()=>post('search|'+id+'|'+q),110)}
@@ -236,7 +240,26 @@ window.addEventListener('keydown',e=>{
   else if(e.ctrlKey&&e.key.toLowerCase()==='p'){e.preventDefault();const it=items[sel];if(it&&it.path&&!cfg.pins.some(p=>p.path===it.path)){cfg.pins.push({path:it.path,name:stem(it.path)});save();needIcons([it.path]);renderApps();close()}}
 });
 window.addEventListener('blur',()=>{if(open)close()});
-document.addEventListener('contextmenu',e=>{e.preventDefault();if(!e.target.closest('.app:not(.start),[data-w]'))menu(ACTIONS.slice(-3))});
+document.addEventListener('contextmenu',e=>{e.preventDefault();if(!e.target.closest('.app:not(.start),[data-w]'))settings()});
+
+/* ---------- definições ---------- */
+const SIZES=[32,40,48],SN={32:'Pequeno',40:'Médio',48:'Grande'};
+function applySize(){document.documentElement.style.setProperty('--ic',(cfg.size||40)+'px')}
+function settings(){
+  menuMode=true;open=true;$('#panel').className='glass open menu';
+  const on=b=>b?'Ligado':'Desligado';
+  items=[
+    {ic:'⚙',t:'Definições do VinovimTaskbar',s:'Alt+Espaço abre a pesquisa',hint:'',f:()=>{}},
+    {ic:'↕',t:'Posição do dock: '+(cfg.edge==='top'?'Topo':'Baixo'),s:'Clica para alternar',keep:1,f:()=>{cfg.edge=cfg.edge==='top'?'bottom':'top';save();applyEdge()}},
+    {ic:'▭',t:'Esconder a taskbar do Windows: '+on(cfg.hide),s:'Substitui a barra do Windows pelo dock',keep:1,f:()=>{cfg.hide=!cfg.hide;save();post('taskbar|'+(cfg.hide?1:0))}},
+    {ic:'◩',t:'Tamanho dos ícones: '+SN[cfg.size||40],s:'Pequeno · Médio · Grande',keep:1,f:()=>{cfg.size=SIZES[(SIZES.indexOf(cfg.size||40)+1)%3];save();applySize()}},
+    {ic:'⏻',t:'Iniciar com o Windows: '+on(cfg.auto),s:'Arranca o dock ao iniciar sessão',keep:1,f:()=>{cfg.auto=!cfg.auto;save();post('autostart|'+(cfg.auto?1:0))}},
+    ...Object.entries(WG).map(([id,g])=>({ic:cfg.widgets.includes(id)?'☑':'☐',t:'Widget: '+g.name,s:'Mostrar no dock',keep:1,f:()=>toggleWidget(id)})),
+    {ic:'✕',t:'Sair do VinovimTaskbar',s:'Repõe a taskbar do Windows',f:()=>post('quit|')},
+  ];
+  render();
+}
+$('#gear').onclick=()=>open&&menuMode?close():settings();
 
 /* ---------- layout ---------- */
 function applyEdge(){$('#root').classList.toggle('top',cfg.edge==='top');lay.last=''; lay()}
@@ -244,7 +267,7 @@ function lay(){const r=$('#root');r.style.maxWidth=screen.availWidth+'px';const 
 new ResizeObserver(lay).observe($('#root'));
 
 /* ---------- arranque ---------- */
-needIcons(cfg.pins.map(p=>p.path));
+applySize();needIcons(cfg.pins.map(p=>p.path));
 renderApps();renderWidgets();applyEdge();
 post('taskbar|'+(cfg.hide?1:0));
 tickClock();loadWx();setInterval(loadWx,30*60*1000);

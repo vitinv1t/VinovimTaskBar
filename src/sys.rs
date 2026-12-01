@@ -190,6 +190,7 @@ pub fn volume(cmd: &str, n: u32) {
 
 // ---------- taskbar do Windows (auto-ocultar; nunca modifica nada de forma permanente) ----------
 static ORIGINAL_AUTOHIDE: AtomicBool = AtomicBool::new(false);
+static KEEP_HIDDEN: AtomicBool = AtomicBool::new(false);
 
 fn tray() -> Option<HWND> {
     unsafe { FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()).ok() }
@@ -216,6 +217,7 @@ pub fn taskbar_autohide(on: bool) {
         }
     }
     // esconder a taskbar do Windows de vez (também nos monitores secundários)
+    KEEP_HIDDEN.store(on, Ordering::SeqCst);
     taskbar_visible(!on);
 }
 
@@ -231,6 +233,7 @@ pub fn taskbar_visible(show: bool) {
 }
 
 pub fn taskbar_restore() {
+    KEEP_HIDDEN.store(false, Ordering::SeqCst);
     taskbar_visible(true);
     taskbar_autohide(ORIGINAL_AUTOHIDE.load(Ordering::SeqCst));
     taskbar_visible(true);
@@ -264,4 +267,36 @@ pub fn spawn_hotkey(f: impl Fn() + Send + 'static) {
             }
         }
     });
+}
+
+/// O Windows volta a mostrar a taskbar (ex.: ao abrir o Iniciar). Volta a escondê-la.
+pub fn taskbar_enforce() {
+    if !KEEP_HIDDEN.load(Ordering::SeqCst) {
+        return;
+    }
+    unsafe {
+        for cls in [w!("Shell_TrayWnd"), w!("Shell_SecondaryTrayWnd")] {
+            if let Ok(h) = FindWindowW(cls, PCWSTR::null()) {
+                if IsWindowVisible(h).as_bool() {
+                    let _ = ShowWindow(h, SW_HIDE);
+                }
+            }
+        }
+    }
+}
+
+/// Iniciar com o Windows (chave Run do utilizador, via reg.exe sem janela).
+pub fn autostart(on: bool) {
+    use std::os::windows::process::CommandExt;
+    let key = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+    let mut c = std::process::Command::new("reg");
+    if on {
+        let exe = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+        let val = format!("\"{}\"", exe);
+        c.args(["add", key, "/v", "VinovimTaskbar", "/t", "REG_SZ", "/d", &val, "/f"]);
+    } else {
+        c.args(["delete", key, "/v", "VinovimTaskbar", "/f"]);
+    }
+    c.creation_flags(0x0800_0000);
+    let _ = c.status();
 }
