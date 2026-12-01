@@ -23,10 +23,12 @@ jobs:
         with:
           name: vinovim-taskbar
           path: target/release/vinovim-taskbar.exe
-      - name: Publish release latest
+      - name: Publish release "latest"
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest target/release/vinovim-taskbar.exe --title "VinovimTaskbar (latest)" --notes "Build automatico do commit ${GITHUB_SHA::7}."
+          gh release create latest target/release/vinovim-taskbar.exe \
+            --title "VinovimTaskbar (latest)" \
+            --notes "Build automático do commit ${GITHUB_SHA::7}. Descarrega o vinovim-taskbar.exe e executa."

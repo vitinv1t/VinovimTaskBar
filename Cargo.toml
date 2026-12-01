@@ -12,7 +12,6 @@ wry = { version = "0.47", default-features = false, features = ["os-webview", "p
 version = "0.58"
 features = [
   "Win32_Foundation",
-  "Win32_Security",
   "Win32_Graphics_Gdi",
   "Win32_Storage_FileSystem",
   "Win32_System_Power",
