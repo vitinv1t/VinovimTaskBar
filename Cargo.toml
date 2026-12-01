@@ -1,0 +1,31 @@
+[package]
+name = "vinovim-taskbar"
+version = "0.1.0"
+edition = "2021"
+description = "VinovimTaskbar - dock leve para Windows (Rust + WebView2)"
+
+[dependencies]
+tao = { version = "0.30", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.47", default-features = false, features = ["os-webview", "protocol"] }
+
+[dependencies.windows]
+version = "0.58"
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Storage_FileSystem",
+  "Win32_System_Power",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
