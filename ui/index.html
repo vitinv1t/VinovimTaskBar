@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt"><head><meta charset="utf-8">
 <style>
-:root{--ic:40px;--acc:#0a84ff;--txt:#f4f6fa;--mut:#9aa3b2;--bg:linear-gradient(180deg,rgba(40,44,56,.86),rgba(18,20,27,.92))}
+:root{--ic:40px;--acc:#0a84ff;--txt:#f4f6fa;--mut:#9aa3b2;--bg:linear-gradient(180deg,rgb(38,42,53),rgb(20,22,29))}
 *{box-sizing:border-box;margin:0;user-select:none;-webkit-user-select:none}
 html,body{background:transparent!important;overflow:hidden;font:13px/1.25 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:var(--txt)}
 #root{display:flex;flex-direction:column;align-items:center;gap:10px;width:max-content;padding:30px 12px 10px}
@@ -42,6 +42,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 #gear:hover{background:rgba(255,255,255,.14);color:#fff}
 /* painel */
 #panel{display:none;width:480px;padding:8px}
+#list{min-height:316px}
+#panel.menu #list{min-height:0}
 #panel.open{display:block}
 .row{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;min-height:44px;cursor:pointer}
 .row.sel{background:rgba(255,255,255,.1)}
